@@ -53,3 +53,6 @@ test-notion-*.js
 
 # Shrimp Task Manager
 shrimp_data/
+
+# 민감정보 (Notion API 키 등)
+노션 key.txt
