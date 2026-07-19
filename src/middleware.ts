@@ -1,13 +1,11 @@
 /**
  * Next.js Middleware
- * 1. API 라우트에 대한 Rate Limiting 적용
- * 2. 관리자 페이지 인증 검사
+ * API 라우트에 대한 Rate Limiting 적용
  */
 
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { checkRateLimit } from '@/lib/rate-limit'
-import { jwtVerify } from 'jose'
 
 /**
  * Rate Limit 설정
@@ -20,37 +18,10 @@ const RATE_LIMIT_CONFIG = {
 } as const
 
 /**
- * JWT 세션 검증을 위한 시크릿 키
- */
-const SESSION_SECRET = new TextEncoder().encode(
-  process.env.SESSION_SECRET || ''
-)
-
-/**
  * Middleware 함수
- * 1. API 라우트: Rate Limiting 적용
- * 2. 관리자 페이지: 인증 검사
+ * API 라우트: Rate Limiting 적용
  */
 export async function middleware(request: NextRequest) {
-  // 관리자 페이지 인증 검사
-  if (request.nextUrl.pathname.startsWith('/admin')) {
-    // 세션 확인
-    const token = request.cookies.get('admin_session')?.value
-
-    if (!token) {
-      return NextResponse.redirect(new URL('/admin-login', request.url))
-    }
-
-    try {
-      // JWT 검증
-      await jwtVerify(token, SESSION_SECRET)
-      return NextResponse.next()
-    } catch {
-      // JWT 검증 실패 (만료, 변조 등) - 로그인 페이지로 리다이렉트
-      return NextResponse.redirect(new URL('/admin-login', request.url))
-    }
-  }
-
   // API 라우트에만 Rate Limiting 적용
   if (request.nextUrl.pathname.startsWith('/api/')) {
     // IP 주소 추출 (프록시 환경 고려)
@@ -106,9 +77,8 @@ export async function middleware(request: NextRequest) {
 
 /**
  * Middleware 적용 경로 설정
- * 1. API 라우트 (/api/*)
- * 2. 관리자 페이지 (/admin/*)
+ * API 라우트 (/api/*)
  */
 export const config = {
-  matcher: ['/api/:path*', '/admin/:path*'],
+  matcher: ['/api/:path*'],
 }
