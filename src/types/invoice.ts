@@ -50,6 +50,26 @@ export interface Invoice {
 }
 
 /**
+ * 견적서 목록 아이템 인터페이스
+ * 관리자 목록 페이지(`/admin/invoices`)에서 사용하는 경량 타입
+ * 항목(items) 배열 없이 목록 표시에 필요한 필드만 포함
+ */
+export interface InvoiceListItem {
+  /** 견적서 고유 ID (Notion Page ID) */
+  id: string
+  /** 견적서 번호 (예: INV-2025-001) */
+  invoiceNumber: string
+  /** 클라이언트명 (예: ABC 회사) */
+  clientName: string
+  /** 발행일 (ISO 8601 형식) */
+  issueDate: string
+  /** 총 금액 */
+  totalAmount: number
+  /** 견적서 상태 (대기/승인/거절) */
+  status: InvoiceStatus
+}
+
+/**
  * 회사 정보 인터페이스
  * PDF 생성 시 사용되는 발행자 정보
  */

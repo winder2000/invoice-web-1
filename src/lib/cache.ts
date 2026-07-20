@@ -5,6 +5,7 @@
 
 import { unstable_cache } from 'next/cache'
 import type { Invoice } from '@/types/invoice'
+import type { InvoiceListResult } from '@/lib/services/invoice.service'
 
 /**
  * 캐싱 설정 상수
@@ -14,6 +15,10 @@ const CACHE_CONFIG = {
   INVOICE_REVALIDATE: 60,
   /** 캐시 태그 - revalidateTag로 특정 캐시 무효화 시 사용 */
   INVOICE_TAGS: ['invoice'],
+  /** 목록 캐시 재검증 시간 (초) - 60초마다 캐시 갱신 */
+  INVOICE_LIST_REVALIDATE: 60,
+  /** 목록 캐시 태그 - 단건 조회('invoice')와 분리하여 독립적으로 무효화 가능 */
+  INVOICE_LIST_TAGS: ['invoice-list'],
 } as const
 
 /**
@@ -42,6 +47,38 @@ export function createCachedInvoiceFetcher(
       tags: ['invoice'], // 태그 기반 무효화
     }
   )
+}
+
+/**
+ * 견적서 목록 조회 함수를 캐싱 기능이 추가된 함수로 래핑
+ * `getInvoicesFromNotion`, `searchInvoices`처럼 임의의 인자를 받는
+ * 목록 조회 함수를 unstable_cache로 감싸 60초간 캐싱합니다.
+ * 단건 조회 캐시('invoice')와 태그를 분리하여 독립적으로 무효화할 수 있습니다.
+ *
+ * @param fetcher - 원본 목록 조회 함수 (인자 개수/형태는 자유)
+ * @param cacheKeyParts - 캐시 키를 구분할 추가 문자열(예: 함수명) — 여러 목록 함수를 함께 캐싱할 때 키 충돌 방지
+ * @returns 캐싱이 적용된 목록 조회 함수
+ *
+ * @example
+ * ```typescript
+ * const cachedList = createCachedInvoiceListFetcher(getInvoicesFromNotion, ['getInvoicesFromNotion'])
+ * const result = await cachedList(10, undefined, 'issue_date')
+ * ```
+ */
+export function createCachedInvoiceListFetcher<
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  T extends (...args: any[]) => Promise<InvoiceListResult>,
+>(fetcher: T, cacheKeyParts: string[] = []) {
+  return unstable_cache(
+    async (...args: Parameters<T>) => {
+      return await fetcher(...args)
+    },
+    ['invoice-list', ...cacheKeyParts], // 캐시 키 배열
+    {
+      revalidate: CACHE_CONFIG.INVOICE_LIST_REVALIDATE, // 60초 후 재검증
+      tags: [...CACHE_CONFIG.INVOICE_LIST_TAGS], // 태그 기반 무효화 ('invoice-list')
+    }
+  ) as (...args: Parameters<T>) => Promise<InvoiceListResult>
 }
 
 /**

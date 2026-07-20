@@ -36,6 +36,19 @@ export const KOREAN_TO_STATUS_MAP = {
 } as const
 
 /**
+ * 견적서 상태 양방향 매핑
+ * 영문(pending/approved/rejected) ↔ 한글(대기/승인/거절)을
+ * 한 곳에서 조회할 수 있도록 통합한 객체
+ * (개별 방향 매핑은 INVOICE_STATUS_LABELS, KOREAN_TO_STATUS_MAP 참고)
+ */
+export const statusMap = {
+  /** 영문 상태값 → 한글 레이블 */
+  toKorean: INVOICE_STATUS_LABELS,
+  /** 한글 레이블 → 영문 상태값 */
+  toStatus: KOREAN_TO_STATUS_MAP,
+} as const
+
+/**
  * PDF 설정 상수
  */
 export const PDF_CONFIG = {
@@ -62,4 +75,14 @@ export const CURRENCY_FORMAT = {
   LOCALE: 'ko-KR',
   CURRENCY: 'KRW',
   SYMBOL: '₩',
+} as const
+
+/**
+ * 클라이언트 공유 링크 관련 메시지 상수
+ * 실제 URL 생성 로직은 `src/lib/utils/link-generator.ts`의
+ * `generateInvoiceUrl()`을 사용 (중복 구현 금지)
+ */
+export const SHARE_LINK_MESSAGES = {
+  COPY_SUCCESS: '링크가 클립보드에 복사되었습니다.',
+  COPY_FAILURE: '링크 복사에 실패했습니다. 다시 시도해주세요.',
 } as const

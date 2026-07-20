@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { SHARE_LINK_MESSAGES } from '@/lib/constants'
 
 /**
  * 클립보드 복사 커스텀 훅
@@ -26,13 +27,13 @@ export function useClipboard() {
       }
 
       setIsCopied(true)
-      toast.success('링크가 복사되었습니다')
+      toast.success(SHARE_LINK_MESSAGES.COPY_SUCCESS)
 
       // 2초 후 아이콘 원래대로
       setTimeout(() => setIsCopied(false), 2000)
     } catch (error) {
       console.error('Copy failed:', error)
-      toast.error('복사에 실패했습니다')
+      toast.error(SHARE_LINK_MESSAGES.COPY_FAILURE)
     }
   }
 

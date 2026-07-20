@@ -8,7 +8,12 @@ import type {
   InvoicePageProperties,
   ItemPageProperties,
 } from '@/types/notion'
-import type { Invoice, InvoiceItem, InvoiceStatus } from '@/types/invoice'
+import type {
+  Invoice,
+  InvoiceItem,
+  InvoiceListItem,
+  InvoiceStatus,
+} from '@/types/invoice'
 import { KOREAN_TO_STATUS_MAP } from '@/lib/constants'
 
 /**
@@ -47,6 +52,38 @@ export function transformNotionToInvoice(
     totalAmount,
     status,
     items,
+  }
+}
+
+/**
+ * Notion 견적서 페이지를 InvoiceListItem 객체로 변환
+ * 목록 화면(`/admin/invoices`) 전용 경량 변환 함수로,
+ * `transformNotionToInvoice`와 달리 항목(items) relation을 조회하지 않고
+ * Notion의 `총 금액` 프로퍼티 값을 그대로 사용한다 (N+1 API 호출 방지)
+ * @param page - Notion 견적서 페이지
+ * @returns 변환된 InvoiceListItem 객체
+ */
+export function transformNotionToInvoiceListItem(
+  page: NotionPage & { properties: InvoicePageProperties }
+): InvoiceListItem {
+  const props = page.properties
+
+  // null 체크와 기본값 처리
+  const invoiceNumber =
+    extractPlainText(props['견적서 번호']?.title) || 'INV-UNKNOWN'
+  const clientName = extractPlainText(props.클라이언트명?.rich_text) || '미지정'
+  const issueDate =
+    props.발행일?.date?.start || new Date().toISOString().split('T')[0]
+  const totalAmount = props['총 금액']?.number || 0
+  const status = mapKoreanStatus(props.상태?.select?.name)
+
+  return {
+    id: page.id,
+    invoiceNumber,
+    clientName,
+    issueDate,
+    totalAmount,
+    status,
   }
 }
 

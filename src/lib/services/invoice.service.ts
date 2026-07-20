@@ -7,8 +7,11 @@ import { createCachedInvoiceFetcher, getInvoiceWithDedup } from '@/lib/cache'
 import { ERROR_MESSAGES } from '@/lib/constants'
 import { logger } from '@/lib/logger'
 import { getDataSourceId, notion } from '@/lib/notion'
-import { transformNotionToInvoice } from '@/lib/utils/notion-parser'
-import type { Invoice, InvoiceStatus } from '@/types/invoice'
+import {
+  transformNotionToInvoice,
+  transformNotionToInvoiceListItem,
+} from '@/lib/utils/notion-parser'
+import type { Invoice, InvoiceListItem, InvoiceStatus } from '@/types/invoice'
 import type {
   InvoicePageProperties,
   ItemPageProperties,
@@ -214,8 +217,8 @@ export async function getOptimizedInvoice(pageId: string): Promise<Invoice> {
  * 견적서 목록 조회 결과 인터페이스
  */
 export interface InvoiceListResult {
-  /** 견적서 배열 */
-  invoices: Invoice[]
+  /** 견적서 목록 아이템 배열 (items 없는 경량 타입) */
+  invoices: InvoiceListItem[]
   /** 다음 페이지 커서 */
   nextCursor: string | null
   /** 다음 페이지 존재 여부 */
@@ -259,17 +262,11 @@ export async function getInvoicesFromNotion(
       ],
     })
 
-    // 병렬 처리로 모든 견적서의 항목 조회
-    const invoices = await Promise.all(
-      response.results
-        .filter((page): page is NotionPage => 'properties' in page)
-        .filter(isInvoicePage)
-        .map(async page => {
-          const itemIds = page.properties.항목?.relation?.map(r => r.id) || []
-          const items = await fetchInvoiceItems(itemIds)
-          return transformNotionToInvoice(page, items)
-        })
-    )
+    // 목록 화면은 항목(items) relation 조회 없이 총 금액 프로퍼티만 사용 (N+1 방지)
+    const invoices = response.results
+      .filter((page): page is NotionPage => 'properties' in page)
+      .filter(isInvoicePage)
+      .map(transformNotionToInvoiceListItem)
 
     logger.info('견적서 목록 조회 성공', {
       count: invoices.length,
@@ -382,17 +379,11 @@ export async function searchInvoices(
       ],
     })
 
-    // 병렬 처리로 모든 견적서의 항목 조회
-    const invoices = await Promise.all(
-      response.results
-        .filter((page): page is NotionPage => 'properties' in page)
-        .filter(isInvoicePage)
-        .map(async page => {
-          const itemIds = page.properties.항목?.relation?.map(r => r.id) || []
-          const items = await fetchInvoiceItems(itemIds)
-          return transformNotionToInvoice(page, items)
-        })
-    )
+    // 목록 화면은 항목(items) relation 조회 없이 총 금액 프로퍼티만 사용 (N+1 방지)
+    const invoices = response.results
+      .filter((page): page is NotionPage => 'properties' in page)
+      .filter(isInvoicePage)
+      .map(transformNotionToInvoiceListItem)
 
     logger.info('견적서 검색 성공', {
       count: invoices.length,

@@ -6,6 +6,7 @@
 import type {
   PageObjectResponse,
   DatabaseObjectResponse,
+  QueryDataSourceResponse,
 } from '@notionhq/client/build/src/api-endpoints'
 
 /**
@@ -17,6 +18,13 @@ export type NotionPage = PageObjectResponse
  * Notion Database 타입 (SDK 재사용)
  */
 export type NotionDatabase = DatabaseObjectResponse
+
+/**
+ * `notion.dataSources.query` 응답 타입 (SDK 재사용)
+ * Notion API v5(2025-09-03)에서는 `databases.query`가 아닌
+ * `dataSources.query`를 사용해야 하며, 견적서 목록 조회에 사용됨
+ */
+export type NotionDataSourceQueryResponse = QueryDataSourceResponse
 
 /**
  * 견적서 페이지 속성 타입
@@ -108,4 +116,17 @@ export function isItemPage(
   page: NotionPage
 ): page is NotionPage & { properties: ItemPageProperties } {
   return 'properties' in page && '항목명' in page.properties
+}
+
+/**
+ * `dataSources.query` 결과 아이템(PartialPageObjectResponse 등)에서
+ * 완전한 Page 객체(PageObjectResponse)만 걸러내기 위한 타입 가드
+ * 목록 조회 시 `results` 배열을 순회하며 사용
+ */
+export function isFullPage(
+  result: NotionDataSourceQueryResponse['results'][number]
+): result is NotionPage {
+  return (
+    'properties' in result && 'object' in result && result.object === 'page'
+  )
 }
